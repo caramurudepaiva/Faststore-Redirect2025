@@ -1,33 +1,38 @@
 <script>
+  (function() {
+    const { pathname, search, hostname } = window.location
+    let redirectDomain = decodeURIComponent("{{settings.redirectDomain}}").trim()
 
-  function redirectToProduction(){
+    if (!redirectDomain) return
 
-    const { pathname, search } = window.location
-    const redirectDomain = decodeURIComponent("{{settings.redirectDomain}}")
+    // Ensure absolute URL (prepend https:// if missing)
+    if (!/^https?:\/\//i.test(redirectDomain)) {
+      redirectDomain = `https://${redirectDomain}`
+    }
 
-    if(
+    let target
+    try {
+      target = new URL(redirectDomain)
+    } catch {
+      return
+    }
+
+    // Skip if already on target hostname
+    if (hostname === target.hostname) return
+
+    // Skip sensitive routes
+    if (
       pathname === '/account' ||
       pathname === '/login' ||
       pathname === '/checkout' ||
       pathname === '/checkout/orderPlaced' ||
       pathname === '/checkout/orderPlaced/' ||
       pathname === '/api/io/account' ||
-      pathname === '/api/io/login' ||
-      !redirectDomain) {
-        return false
-      }
+      pathname === '/api/io/login'
+    ) return
 
-    const redirectLink = redirectDomain + pathname + search
-
-    window.location.href = redirectLink
-  }
-
-  (function() {
-    redirectToProduction()
-
-    window.addEventListener('hashchange',() => {
-      redirectToProduction()
-    })
+    // Redirect to the target only (optionally preserve query)
+    const finalUrl = target.toString() + (search || '')
+    window.location.replace(finalUrl)
   })()
-
 </script>
